@@ -1,4 +1,3 @@
-# Agent-de-recherche-IA---Open-Source
 # 🧭 Orchestrateur de recherche qualitative — Légitimité organisationnelle des startups
 
 > Un assistant de recherche automatisé qui aide à analyser comment les jeunes startups
@@ -440,8 +439,8 @@ printf 'ANTHROPIC_API_KEY=sk-ant-xxxx\nEXA_API_KEY=exa-xxxx\n' > .env
 # 4. Créer les dossiers de travail
 mkdir -p corpus transcripts biblio outputs
 
-# 5. Lancer le programme
-python orchestrateur.py
+# 5. Lancer le programme (le menu interactif s'affiche)
+python main.py
 ```
 
 ### Dépendances techniques
@@ -462,25 +461,41 @@ python orchestrateur.py
 ```
 orchestrateur-recherche/
 │
-├── orchestrateur.py        ← Script principal (le "chef d'orchestre")
-├── config.py               ← Cadre théorique : auteurs, grille, lacunes, seuils
-├── requirements.txt        ← Liste des dépendances Python
-├── .env                    ← Clés API (ne jamais committer sur GitHub)
-├── sources_codees.csv      ← Bibliographie évaluée
+├── main.py                     ← Point d'entrée : menu et boucle principale
+├── config.py                   ← LE fichier à adapter : sujet, cadre, grille, seuils
+├── requirements.txt            ← Dépendances Python
+├── .env                        ← Clés API (jamais commité, voir .env.example)
+├── sources_codees.csv          ← Bibliographie évaluée (généré)
 │
-├── corpus/                 ← Verbatims codés, un fichier Excel par entretien
-│   └── ...
+├── orchestrator/               ← Le moteur (aucune modification nécessaire)
+│   ├── ui.py                   ← Affichage terminal (Rich) : bannière, menu, styles
+│   ├── llm.py                  ← Accès à l'API Claude : client, retry, parsing JSON
+│   ├── data_io.py              ← Chargement corpus/sources, transcripts, rapports
+│   ├── detection.py            ← Détection lexicale pilotée par config.py
+│   └── modules/
+│       ├── codage.py           ← [2] Codage de transcripts
+│       ├── biblio.py           ← [3] Évaluation bibliographique
+│       ├── triangulation.py    ← [4] Triangulation corpus / théorie
+│       ├── lacunes.py          ← [5] Détection des lacunes et biais
+│       ├── verification.py     ← [6] Vérification et formatage des sources
+│       ├── enrichissement.py   ← [7] Enrichissement documentaire (Exa/YouTube)
+│       ├── synthese.py         ← [8] Synthèse longitudinale
+│       └── graphe.py           ← [9] Graphe de connaissance (D3.js)
 │
-├── transcripts/            ← Transcriptions brutes en .txt (YouTube ou entretiens)
-│   └── ...
+├── examples/
+│   └── config_legitimite_startups.py   ← Config complète de l'étude d'origine
 │
-├── biblio/                 ← Articles académiques en .txt, en attente d'évaluation
-│   └── ...
-│
-└── outputs/                ← Dossier de travail des fichiers générés par les modules
+├── corpus/                     ← Verbatims codés (un Excel par entretien)
+├── transcripts/                ← Transcriptions brutes .txt
+├── biblio/                     ← Articles académiques .txt à évaluer
+└── outputs/                    ← Rapports générés par les modules
 ```
 
----
+**Principe d'architecture** : `main.py` ne fait qu'orchestrer ; chaque module
+d'analyse est un fichier indépendant dans `orchestrator/modules/` ; tout ce qui
+est spécifique au sujet de recherche (question, auteurs, grille, prompts,
+personas IA, format de citation) vit exclusivement dans `config.py`. Le moteur
+est donc réutilisable tel quel pour n'importe quelle recherche qualitative.
 
 ## 🔧 Adapter cet outil à votre propre recherche
 
@@ -513,7 +528,9 @@ propres données prendront leur place au fil de vos collectes.
 
 ### Étape 3 — Réécrire `config.py` (l'étape essentielle)
 
-C'est ici que tout se joue. `config.py` est abondamment commenté et conçu pour être
+C'est ici que tout se joue. Un exemple complet et fonctionnel (l'étude d'origine)
+est fourni dans `examples/config_legitimite_startups.py` : gardez-le sous les yeux
+comme modèle pendant que vous remplissez le vôtre. `config.py` est abondamment commenté et conçu pour être
 modifié sans aucune connaissance en programmation avancée — il suffit de remplacer du
 texte. Quatre blocs à adapter :
 
@@ -544,14 +561,14 @@ selon la taille attendue de votre corpus.
 
 Le module 6 formate les références selon un standard académique précis (auteur-date). Si
 votre établissement exige un autre format (APA 7, Chicago, ISO 690...), modifiez simplement
-l'exemple de format donné dans le prompt du module 6 dans `orchestrateur.py` — c'est du
+les variables `CITATION_STYLE_NAME` et `CITATION_EXAMPLES` dans `config.py` — c'est du
 texte, pas du code.
 
 ### Étape 5 — Alimenter et lancer
 
 1. Déposez vos premières transcriptions (`.txt`) dans `transcripts/` et vos articles dans
    `biblio/`.
-2. Lancez `python orchestrateur.py`, codez vos transcripts avec le module 2, évaluez votre
+2. Lancez `python main.py`, codez vos transcripts avec le module 2, évaluez votre
    bibliographie avec le module 3.
 3. Itérez avec la boucle lacunes → enrichissement → codage → graphe décrite dans
    [l'exemple de workflow](#-un-exemple-de-workflow).
@@ -559,8 +576,8 @@ texte, pas du code.
 ### Ce qu'il faut savoir avant de se lancer
 
 - **Aucune modification du code principal n'est nécessaire** pour un changement de sujet :
-  tout passe par `config.py`. Ne touchez à `orchestrateur.py` que pour des adaptations
-  fines (format de citation, colonnes du corpus).
+  tout passe par `config.py`. Le format de citation, les colonnes du corpus, les personas
+  donnés à l'IA et même les phases temporelles sont tous définis dans `config.py`.
 - **La qualité du codage dépend de la qualité de votre grille.** Plus vos concepts et
   mots-clés dans `config.py` sont précis, plus le codage automatique et la triangulation
   seront fiables. Prévoyez un contrôle manuel par échantillonnage (double codage sur une
